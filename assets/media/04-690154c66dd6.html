@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>回転する小さな島</title>
+<style>
+/* 1画面のシーン。空のグラデーションの上に透明なcanvasを重ね、文字とボタンは左端に寄せる */
+:root{--sky-top:#7cc4e8;--sky-low:#fde9c4;--night-top:#0a0f2e;--night-low:#4b3f73;--ink:#17324a;--panel:rgba(255,255,255,.72);--accent:#c9553f;
+  --font:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;color-scheme:light}
+body[data-night="1"]{--ink:#f1ecff;--panel:rgba(20,24,60,.6)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--sky-top);color:var(--ink);font-family:var(--font);overflow:hidden;position:relative}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>@font-face{font-family:"Zen Kaku Gothic New";font-weight:400;font-display:swap;src:url("../fonts/ZenKakuGothicNew-Regular.ttf")}
+@font-face{font-family:"Zen Kaku Gothic New";font-weight:700;font-display:swap;src:url("../fonts/ZenKakuGothicNew-Bold.ttf")}
+@font-face{font-family:"Zen Kaku Gothic New";font-weight:900;font-display:swap;src:url("../fonts/ZenKakuGothicNew-Black.ttf")}</style>
+</head>
+<body>
+
+<style>
+.sky{position:absolute;inset:0;transition:opacity 1.2s ease}
+.sky.day{background:linear-gradient(180deg,var(--sky-top) 0%,#bfe6ee 55%,var(--sky-low) 100%)}
+.sky.night{background:linear-gradient(180deg,var(--night-top) 0%,#232b5c 60%,var(--night-low) 100%);opacity:0}
+body[data-night="1"] .sky.night{opacity:1}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#scene.dragging{cursor:grabbing}
+</style>
+<div class="sky day"></div>
+<div class="sky night"></div>
+<canvas id="scene" aria-label="回転する小さな島の3Dシーン"></canvas>
+
+<style>
+.title{position:absolute;left:20px;top:18px;right:20px;pointer-events:none;transition:color 1.2s ease}
+.title h1{margin:0;font-size:22px;font-weight:700;letter-spacing:.06em}
+.title p{margin:4px 0 0;font-size:13px;font-weight:500;opacity:.8}
+</style>
+<header class="title">
+  <h1>小さな島</h1>
+  <p>ドラッグで回す ・ ホイールで拡大</p>
+</header>
+
+<style>
+.controls{position:absolute;left:20px;bottom:20px;right:20px;display:flex;flex-wrap:wrap;gap:8px}
+.controls button{font:500 14px/1 var(--font);color:var(--ink);background:var(--panel);border:1px solid rgba(255,255,255,.35);
+  border-radius:999px;padding:11px 16px;cursor:pointer;backdrop-filter:blur(6px);transition:background .3s,color 1.2s}
+.controls button:hover{background:rgba(255,255,255,.9);color:#17324a}
+.controls button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.notice{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:24px;text-align:center;font-size:15px}
+.notice.show{display:flex}
+</style>
+<div class="controls">
+  <button id="spinBtn" type="button" aria-pressed="false">回転を止める</button>
+  <button id="nightBtn" type="button" aria-pressed="false">夜にする</button>
+</div>
+<p class="notice" id="notice">このブラウザでは3D表示（WebGL）を使えないため、島を描画できませんでした。</p>
+
+<script src="../vendor/three.min.js"></script>
+<script>
+(function () {
+  const canvas = document.getElementById('scene');
+  const notice = document.getElementById('notice');
+  const spinBtn = document.getElementById('spinBtn');
+  const nightBtn = document.getElementById('nightBtn');
+
+  let renderer;
+  try {
+    if (!window.THREE) throw new Error('three.js を読み込めませんでした');
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  } catch (err) {
+    notice.classList.add('show');
+    return;
+  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  // ---------- 乱数（毎回同じ島になるよう固定シード） ----------
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  const rand = mulberry32(11);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const gauss = (dx, dz, s) => Math.exp(-(dx * dx + dz * dz) / (2 * s * s));
+
+  // ---------- 島の形 ----------
+  const R0 = 3;
+  const POND = { x: 0.7, z: -0.9, level: 0.12 };
+  const HOUSE = { x: 1.3, z: 0.9 };
+
+  // 島の外周。角度ごとに半径を少し変えて、きれいな円にしない
+  function rimR(th) {
+    return R0 * (1 + 0.10 * Math.sin(3 * th + 0.6) + 0.06 * Math.sin(5 * th + 2.1) + 0.03 * Math.sin(9 * th));
+  }
+  // 地面の高さ。丘2つと池のくぼみを足し、外周に向かって0に落とす
+  function heightAt(x, z) {
+    const r = Math.hypot(x, z);
+    const t = r / rimR(Math.atan2(z, x));
+    if (t >= 1) return 0;
+    const s = clamp((1 - t) / 0.28, 0, 1);
+    const edge = s * s * (3 - 2 * s);
+    const hills = 1.25 * gauss(x + 1.0, z + 0.5, 1.0) + 0.45 * gauss(x - HOUSE.x, z - HOUSE.z, 0.7)
+      + 0.05 * Math.sin(x * 2.3 + 1) * Math.cos(z * 2.7);
+    const pond = 0.8 * gauss(x - POND.x, z - POND.z, 0.42);
+    return (0.36 + hills - pond) * edge;
+  }
+
+  // 中心から外周へ輪を重ねた面を作る。面ごとに色を塗ってローポリに見せる
+  function polarMesh(rings, segs, vertexFn, colorFn, flip) {
+    const pos = [];
+    const idx = [];
+    pos.push(...vertexFn(0, 0, 0));
+    for (let i = 1; i <= rings; i++) {
+      for (let j = 0; j < segs; j++) pos.push(...vertexFn(i / rings, j / segs * Math.PI * 2, i));
+    }
+    const v = (i, j) => 1 + (i - 1) * segs + (j % segs);
+    const tri = (a, b, c) => flip ? idx.push(a, c, b) : idx.push(a, b, c);
+    for (let j = 0; j < segs; j++) tri(0, v(1, j + 1), v(1, j));
+    for (let i = 1; i < rings; i++) {
+      for (let j = 0; j < segs; j++) {
+        const a = v(i, j), b = v(i, j + 1), c = v(i + 1, j), d = v(i + 1, j + 1);
+        tri(a, b, d); tri(a, d, c);
+      }
+    }
+    let geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setIndex(idx);
+    geo = geo.toNonIndexed();
+    const p = geo.attributes.position;
+    const colors = new Float32Array(p.count * 3);
+    const col = new THREE.Color();
+    for (let f = 0; f < p.count; f += 3) {
+      const cx = (p.getX(f) + p.getX(f + 1) + p.getX(f + 2)) / 3;
+      const cy = (p.getY(f) + p.getY(f + 1) + p.getY(f + 2)) / 3;
+      const cz = (p.getZ(f) + p.getZ(f + 1) + p.getZ(f + 2)) / 3;
+      colorFn(col, cx, cy, cz);
+      for (let k = 0; k < 3; k++) col.toArray(colors, (f + k) * 3);
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  const scene = new THREE.Scene();
+  const island = new THREE.Group();
+  scene.add(island);
+
+  const groundMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, metalness: 0 });
+  const SEGS = 40;
+
+  // 上面（草・砂・岩）
+  const c1 = new THREE.Color(), c2 = new THREE.Color();
+  const topGeo = polarMesh(12, SEGS, (t, th, i) => {
+    const R = rimR(th) * t;
+    const x = Math.cos(th) * R, z = Math.sin(th) * R;
+    if (i === 12) return [x, 0, z];
+    return [x, heightAt(x, z) + (i === 0 ? 0 : (rand() - 0.5) * 0.05), z];
+  }, (col, x, y, z) => {
+    const t = Math.hypot(x, z) / rimR(Math.atan2(z, x));
+    const dPond = Math.hypot(x - POND.x, z - POND.z);
+    if (dPond < 0.85 && y < POND.level + 0.09) {
+      col.set(0xdcc891);
+    } else if (y > 1.15) {
+      col.copy(c1.set(0x9a958f)).lerp(c2.set(0x7f7b78), rand());
+    } else if (t > 0.86) {
+      col.copy(c1.set(0xa9d463)).lerp(c2.set(0x97c957), rand());
+    } else {
+      col.copy(c1.set(0x73c04e)).lerp(c2.set(0x58a544), rand() * 0.8 + clamp(y - 0.4, 0, 0.6) * 0.3);
+    }
+  }, false);
+  const top = new THREE.Mesh(topGeo, groundMat);
+  top.receiveShadow = true;
+  island.add(top);
+
+  // 下面（土と岩が逆さの山のように垂れ下がる）
+  const bottomGeo = polarMesh(9, SEGS, (t, th, i) => {
+    const R = rimR(th) * t;
+    const x = Math.cos(th) * R, z = Math.sin(th) * R;
+    if (i === 9) return [x, 0, z];
+    let y = -3.1 * Math.pow(1 - t, 0.7);
+    y -= 0.9 * gauss(x - 0.9, z - 0.4, 0.4) + 0.6 * gauss(x + 1.0, z + 0.8, 0.35);
+    y *= 1 + (rand() - 0.5) * 0.35;
+    const k = i === 0 ? 1 : 1 + (rand() - 0.5) * 0.12;
+    return [x * k, y, z * k];
+  }, (col, x, y) => {
+    if (y > -0.8) col.copy(c1.set(0x8f6d49)).lerp(c2.set(0x775739), rand());
+    else col.copy(c1.set(0x77717d)).lerp(c2.set(0x544f5c), clamp(rand() * 0.6 + (-y - 0.8) / 5, 0, 1));
+  }, true);
+  const bottom = new THREE.Mesh(bottomGeo, groundMat);
+  bottom.castShadow = true;
+  island.add(bottom);
+
+  // 池
+  const water = new THREE.Mesh(
+    new THREE.CircleGeometry(0.62, 12).rotateX(-Math.PI / 2),
+    new THREE.MeshStandardMaterial({ color: 0x55bfd6, roughness: 0.15, metalness: 0.1, flatShading: true, transparent: true, opacity: 0.92 })
+  );
+  water.position.set(POND.x, POND.level, POND.z);
+  island.add(water);
+
+  // ---------- 木 ----------
+  const flat = (color, extra) => new THREE.MeshStandardMaterial(Object.assign({ color, flatShading: true, roughness: 1 }, extra));
+  const trunkMat = flat(0x7a5233);
+  const pineMats = [flat(0x2f7d4f), flat(0x3b8f57), flat(0x276b47)];
+  const leafMats = [flat(0x8cc152), flat(0x6fb04a)];
+  const trunkGeo = new THREE.CylinderGeometry(0.05, 0.07, 0.3, 5);
+  const coneGeos = [new THREE.ConeGeometry(0.28, 0.42, 6), new THREE.ConeGeometry(0.22, 0.38, 6), new THREE.ConeGeometry(0.15, 0.32, 6)];
+  const crownGeo = new THREE.IcosahedronGeometry(0.26, 0);
+
+  function addPart(group, geo, mat, x, y, z) {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    group.add(m);
+    return m;
+  }
+  function makePine() {
+    const g = new THREE.Group();
+    const mat = pineMats[Math.floor(rand() * pineMats.length)];
+    addPart(g, trunkGeo, trunkMat, 0, 0.15, 0);
+    addPart(g, coneGeos[0], mat, 0, 0.46, 0);
+    addPart(g, coneGeos[1], mat, 0, 0.70, 0);
+    addPart(g, coneGeos[2], mat, 0, 0.92, 0);
+    return g;
+  }
+  function makeRoundTree() {
+    const g = new THREE.Group();
+    addPart(g, trunkGeo, trunkMat, 0, 0.15, 0);
+    const crown = addPart(g, crownGeo, leafMats[Math.floor(rand() * leafMats.length)], 0, 0.48, 0);
+    crown.rotation.set(rand() * 3, rand() * 3, rand() * 3);
+    return g;
+  }
+  function freeSpot(x, z, placed, gap) {
+    const t = Math.hypot(x, z) / rimR(Math.atan2(z, x));
+    if (t > 0.8) return false;
+    if (Math.hypot(x - POND.x, z - POND.z) < 0.85) return false;
+    if (Math.hypot(x - HOUSE.x, z - HOUSE.z) < 0.6) return false;
+    return placed.every(p => Math.hypot(x - p.x, z - p.z) > gap);
+  }
+  const placed = [];
+  for (let n = 0, tries = 0; n < 17 && tries < 400; tries++) {
+    const a = rand() * Math.PI * 2, r = Math.sqrt(rand()) * R0;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (!freeSpot(x, z, placed, 0.42)) continue;
+    const tree = n % 5 === 4 ? makeRoundTree() : makePine();
+    tree.position.set(x, heightAt(x, z) - 0.04, z);
+    tree.scale.setScalar(0.7 + rand() * 0.6);
+    tree.rotation.y = rand() * Math.PI;
+    island.add(tree);
+    placed.push({ x, z });
+    n++;
+  }
+
+  // ---------- 岩 ----------
+  const rockGeo = new THREE.IcosahedronGeometry(0.16, 0);
+  const rockMat = flat(0x9b9aa0);
+  for (let n = 0, tries = 0; n < 6 && tries < 200; tries++) {
+    const a = rand() * Math.PI * 2, r = Math.sqrt(rand()) * R0;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (!freeSpot(x, z, placed, 0.3)) continue;
+    const rock = addPart(island, rockGeo, rockMat, x, heightAt(x, z) + 0.03, z);
+    rock.scale.set(0.7 + rand() * 0.9, 0.5 + rand() * 0.6, 0.7 + rand() * 0.9);
+    rock.rotation.set(rand() * 3, rand() * 3, rand() * 3);
+    placed.push({ x, z });
+    n++;
+  }
+
+  // ---------- 家 ----------
+  const house = new THREE.Group();
+  const windowMat = new THREE.MeshStandardMaterial({ color: 0x5b6b7a, emissive: 0xffc76b, emissiveIntensity: 0, roughness: 0.6 });
+  addPart(house, new THREE.BoxGeometry(0.5, 0.36, 0.42), flat(0xf3e7d0), 0, 0.18, 0);
+  addPart(house, new THREE.ConeGeometry(0.42, 0.3, 4), flat(0xc9553f), 0, 0.51, 0).rotation.y = Math.PI / 4;
+  addPart(house, new THREE.BoxGeometry(0.1, 0.18, 0.02), flat(0x6b4a33), -0.08, 0.09, 0.212);
+  addPart(house, new THREE.BoxGeometry(0.11, 0.11, 0.02), windowMat, 0.12, 0.2, 0.212);
+  addPart(house, new THREE.BoxGeometry(0.02, 0.11, 0.13), windowMat, 0.252, 0.2, 0);
+  addPart(house, new THREE.BoxGeometry(0.07, 0.2, 0.07), flat(0x8d8078), -0.13, 0.52, -0.06);
+  house.position.set(HOUSE.x, heightAt(HOUSE.x, HOUSE.z) - 0.05, HOUSE.z);
+  house.rotation.y = Math.atan2(HOUSE.x, HOUSE.z) - 0.5;
+  island.add(house);
+  const houseLight = new THREE.PointLight(0xffb45e, 0, 4.5, 2);
+  houseLight.position.set(HOUSE.x + 0.35, house.position.y + 0.35, HOUSE.z + 0.45);
+  island.add(houseLight);
+
+  // ---------- 島のまわりに浮く小岩 ----------
+  const chunks = [];
+  const chunkGeo = new THREE.IcosahedronGeometry(0.3, 0);
+  const chunkMat = flat(0x6c6672);
+  [[3.9, -0.9, 0.6], [4.3, -1.7, 2.9], [3.7, -2.3, 4.4], [4.5, -0.4, 5.3]].forEach(([r, y, a], i) => {
+    const m = addPart(island, chunkGeo, chunkMat, Math.cos(a) * r, y, Math.sin(a) * r);
+    m.scale.set(0.6 + rand() * 0.8, 0.9 + rand() * 0.7, 0.6 + rand() * 0.8);
+    m.rotation.set(rand() * 3, rand() * 3, rand() * 3);
+    chunks.push({ mesh: m, baseY: y, phase: i * 1.7 });
+  });
+
+  // ---------- 雲 ----------
+  const clouds = new THREE.Group();
+  scene.add(clouds);
+  const puffGeo = new THREE.IcosahedronGeometry(0.45, 1);
+  const cloudMat = flat(0xffffff);
+  [[4.6, 2.6, 0.3, 1.0], [5.0, 3.3, 2.4, 0.8], [4.3, 1.9, 4.3, 0.7], [5.4, 0.6, 5.5, 0.6]].forEach(([r, y, a, s]) => {
+    const c = new THREE.Group();
+    [[0, 0, 0, 1], [0.5, -0.05, 0.1, 0.75], [-0.5, -0.08, -0.05, 0.7], [0.15, 0.2, -0.15, 0.6]].forEach(([px, py, pz, ps]) => {
+      const puff = new THREE.Mesh(puffGeo, cloudMat);
+      puff.position.set(px, py, pz);
+      puff.scale.set(ps, ps * 0.7, ps);
+      c.add(puff);
+    });
+    c.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
+    c.rotation.y = -a + Math.PI / 2;
+    c.scale.setScalar(s);
+    clouds.add(c);
+  });
+
+  // ---------- 星 ----------
+  const starPos = [];
+  for (let i = 0; i < 320; i++) {
+    const u = rand() * 2 - 1, a = rand() * Math.PI * 2, s = Math.sqrt(1 - u * u);
+    starPos.push(Math.cos(a) * s * 60, u * 60, Math.sin(a) * s * 60);
+  }
+  const starGeo = new THREE.BufferGeometry();
+  starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
+  const starMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.35, transparent: true, opacity: 0, depthWrite: false });
+  scene.add(new THREE.Points(starGeo, starMat));
+
+  // ---------- 光 ----------
+  const hemi = new THREE.HemisphereLight(0xdff1ff, 0xb89a6a, 0.6);
+  scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xfff3dc, 0.9);
+  sun.position.set(5, 8, 4);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.left = -5.5; sun.shadow.camera.right = 5.5;
+  sun.shadow.camera.top = 5.5; sun.shadow.camera.bottom = -5.5;
+  sun.shadow.camera.near = 1; sun.shadow.camera.far = 25;
+  sun.shadow.bias = -0.0006;
+  sun.shadow.normalBias = 0.02;
+  scene.add(sun);
+  const DAY = { sun: new THREE.Color(0xfff3dc), sky: new THREE.Color(0xdff1ff), ground: new THREE.Color(0xb89a6a) };
+  const NIGHT = { sun: new THREE.Color(0x8fa6ff), sky: new THREE.Color(0x33427a), ground: new THREE.Color(0x2c3358) };
+
+  // ---------- カメラ ----------
+  const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 200);
+  const target = new THREE.Vector3(0, -0.35, 0);
+  let aspect = 1, zoom = 1, elev = 0.32;
+  function placeCamera() {
+    const d = Math.max(13, 14.8 / aspect) * zoom;
+    camera.position.set(0, target.y + Math.sin(elev) * d, Math.cos(elev) * d);
+    camera.lookAt(target);
+  }
+  function resize() {
+    const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1;
+    renderer.setSize(w, h, false);
+    aspect = w / h;
+    camera.aspect = aspect;
+    camera.updateProjectionMatrix();
+    placeCamera();
+  }
+  new ResizeObserver(resize).observe(canvas);
+  resize();
+
+  // ---------- 状態と操作 ----------
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const state = { paused: reduceMotion, night: false };
+  const AUTO_SPIN = 0.28;
+  let rot = 0.6, spin = 0, nightMix = 0, time = 0;
+  let dragging = false, lastX = 0, lastY = 0, lastMove = 0;
+
+  function syncButtons() {
+    spinBtn.textContent = state.paused ? '回転を再開' : '回転を止める';
+    spinBtn.setAttribute('aria-pressed', String(state.paused));
+    nightBtn.textContent = state.night ? '昼にする' : '夜にする';
+    nightBtn.setAttribute('aria-pressed', String(state.night));
+    document.body.dataset.night = state.night ? '1' : '0';
+  }
+  spinBtn.addEventListener('click', () => { state.paused = !state.paused; syncButtons(); });
+  nightBtn.addEventListener('click', () => { state.night = !state.night; syncButtons(); });
+
+  canvas.addEventListener('pointerdown', e => {
+    dragging = true; lastX = e.clientX; lastY = e.clientY; lastMove = performance.now();
+    spin = 0;
+    canvas.classList.add('dragging');
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const now = performance.now();
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    const dt = Math.max(1, now - lastMove) / 1000;
+    rot += dx * 0.008;
+    elev = clamp(elev + dy * 0.005, 0.03, 1.1);
+    spin = clamp(dx * 0.008 / dt, -6, 6);
+    lastX = e.clientX; lastY = e.clientY; lastMove = now;
+    placeCamera();
+  });
+  function endDrag() {
+    if (!dragging) return;
+    dragging = false;
+    canvas.classList.remove('dragging');
+    if (performance.now() - lastMove > 120) spin = 0;
+  }
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    zoom = clamp(zoom * Math.exp(e.deltaY * 0.001), 0.6, 1.8);
+    placeCamera();
+  }, { passive: false });
+  window.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft') rot -= 0.15;
+    else if (e.key === 'ArrowRight') rot += 0.15;
+  });
+
+  // ---------- 描画ループ ----------
+  let prev = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - prev) / 1000);
+    prev = now;
+
+    if (!dragging) {
+      const goal = state.paused ? 0 : AUTO_SPIN;
+      spin += (goal - spin) * Math.min(1, dt * 1.8);
+      rot += spin * dt;
+    }
+    if (!state.paused) time += dt;
+
+    island.rotation.y = rot;
+    island.position.y = Math.sin(time * 0.9) * 0.08;
+    chunks.forEach(c => { c.mesh.position.y = c.baseY + Math.sin(time * 1.3 + c.phase) * 0.12; });
+    clouds.rotation.y = -time * 0.05;
+
+    nightMix += ((state.night ? 1 : 0) - nightMix) * Math.min(1, dt * 2.5);
+    sun.intensity = lerp(0.9, 0.4, nightMix);
+    sun.color.copy(DAY.sun).lerp(NIGHT.sun, nightMix);
+    hemi.intensity = lerp(0.6, 0.5, nightMix);
+    hemi.color.copy(DAY.sky).lerp(NIGHT.sky, nightMix);
+    hemi.groundColor.copy(DAY.ground).lerp(NIGHT.ground, nightMix);
+    windowMat.emissiveIntensity = nightMix * 1.6;
+    houseLight.intensity = nightMix * 1.5;
+    starMat.opacity = nightMix * 0.9;
+
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+
+  function start(saved) {
+    if (saved && typeof saved.paused === 'boolean') state.paused = saved.paused;
+    if (saved && typeof saved.night === 'boolean') state.night = saved.night;
+    if (state.night) nightMix = 1;
+    syncButtons();
+    requestAnimationFrame(frame);
+  }
+  const hot = window.claude && window.claude.hot;
+  if (hot && hot.snapshot) hot.snapshot(() => ({ paused: state.paused, night: state.night }));
+  if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+})();
+</script>
+</body>
+</html>

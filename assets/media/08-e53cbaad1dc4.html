@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSSだけのローディングアニメーション</title>
+<style>
+/* ==========================================================
+   ローダー本体（ここから下をコピーすれば使えます）
+   使い方: <span class="loader loader--ring" role="status" aria-label="読み込み中"></span>
+   色は親の color を継承、大きさと速さは変数で調整します。
+   ========================================================== */
+.loader {
+  --size: 48px;      /* 大きさ */
+  --thickness: 5px;  /* リングの太さ */
+  --speed: 1;        /* 大きいほどゆっくり */
+  display: inline-block;
+  flex: none;
+}
+
+/* 動きを減らす設定のユーザーには、止めずにゆっくり動かす */
+@media (prefers-reduced-motion: reduce) {
+  .loader { --speed: 2.5; }
+}
+
+/* 1. リング：conic-gradient を mask で輪にくり抜いて回す */
+.loader--ring {
+  width: var(--size);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: conic-gradient(from 90deg, transparent, currentColor);
+  -webkit-mask: radial-gradient(farthest-side,
+    transparent calc(100% - var(--thickness)),
+    #000 calc(100% - var(--thickness) + 1px));
+          mask: radial-gradient(farthest-side,
+    transparent calc(100% - var(--thickness)),
+    #000 calc(100% - var(--thickness) + 1px));
+  animation: loader-spin calc(0.9s * var(--speed)) linear infinite;
+}
+@keyframes loader-spin {
+  to { transform: rotate(1turn); }
+}
+
+/* 2. ドット：背景グラデーション3つの位置をずらして波打たせる */
+.loader--dots {
+  --dot: no-repeat radial-gradient(circle closest-side, currentColor 90%, transparent);
+  width: calc(var(--size) * 1.5);
+  aspect-ratio: 3;
+  background: var(--dot) 0% 50%, var(--dot) 50% 50%, var(--dot) 100% 50%;
+  background-size: calc(100% / 3) 50%;
+  animation: loader-dots calc(1s * var(--speed)) linear infinite;
+}
+@keyframes loader-dots {
+  20% { background-position: 0%   0%, 50%  50%, 100%  50%; }
+  40% { background-position: 0% 100%, 50%   0%, 100%  50%; }
+  60% { background-position: 0%  50%, 50% 100%, 100%   0%; }
+  80% { background-position: 0%  50%, 50%  50%, 100% 100%; }
+}
+
+/* 3. バー：進捗が分からないとき用のプログレスバー */
+.loader--bar {
+  position: relative;
+  width: calc(var(--size) * 2.5);
+  height: var(--thickness);
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+.loader--bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  border-radius: inherit;
+  background: currentColor;
+  animation: loader-slide calc(1.2s * var(--speed)) ease-in-out infinite;
+}
+@keyframes loader-slide {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(250%); }
+}
+
+/* 4. パルス：2つの円を時間差で広げながら消す */
+.loader--pulse {
+  position: relative;
+  width: var(--size);
+  aspect-ratio: 1;
+}
+.loader--pulse::before,
+.loader--pulse::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: currentColor;
+  animation: loader-pulse calc(1.6s * var(--speed)) ease-out infinite;
+}
+.loader--pulse::after {
+  animation-delay: calc(-0.8s * var(--speed));
+}
+@keyframes loader-pulse {
+  from { transform: scale(0); opacity: 0.8; }
+  to   { transform: scale(1); opacity: 0; }
+}
+
+/* ==========================================================
+   ここから下はデモページ用のスタイル（コピー不要）
+   ========================================================== */
+:root {
+  --bg: #f5f3ee;
+  --card: #ffffff;
+  --text: #22201c;
+  --muted: #7a756c;
+  --line: #e4e0d7;
+  --accent: #d9502f;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #151412;
+    --card: #1e1d1a;
+    --text: #edeae3;
+    --muted: #96918a;
+    --line: #2e2c28;
+    --accent: #ff7a55;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding: 48px 20px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic", system-ui, sans-serif;
+  line-height: 1.6;
+}
+main { max-width: 760px; margin: 0 auto; }
+h1 { margin: 0 0 4px; font-size: 22px; font-weight: 700; letter-spacing: 0.02em; }
+.lead { margin: 0 0 28px; color: var(--muted); font-size: 14px; }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 14px;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.stage {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 140px;
+  color: var(--accent);
+}
+.meta {
+  width: 100%;
+  padding: 12px 14px 14px;
+  border-top: 1px solid var(--line);
+}
+.name { margin: 0; font-size: 14px; font-weight: 700; }
+.meta code {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 12px;
+  color: var(--muted);
+}
+</style>
+<style>
+@media(max-height:250px){
+  body{padding:6px} h1,.lead,.meta code{display:none}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .stage{height:76px}.meta{text-align:center;padding:4px}.name{font-size:11px}.loader{--size:34px}
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>CSSだけのローディングアニメーション</h1>
+  <p class="lead">JavaScriptなし・要素ひとつで動きます。色は <code>color</code>、大きさは <code>--size</code>、速さは <code>--speed</code> で変えられます。</p>
+
+  <div class="grid">
+    <section class="card">
+      <div class="stage"><span class="loader loader--ring" role="status" aria-label="読み込み中"></span></div>
+      <div class="meta"><p class="name">リング</p><code>.loader--ring</code></div>
+    </section>
+
+    <section class="card">
+      <div class="stage"><span class="loader loader--dots" role="status" aria-label="読み込み中"></span></div>
+      <div class="meta"><p class="name">ドット</p><code>.loader--dots</code></div>
+    </section>
+
+    <section class="card">
+      <div class="stage"><span class="loader loader--bar" role="status" aria-label="読み込み中"></span></div>
+      <div class="meta"><p class="name">バー</p><code>.loader--bar</code></div>
+    </section>
+
+    <section class="card">
+      <div class="stage"><span class="loader loader--pulse" role="status" aria-label="読み込み中"></span></div>
+      <div class="meta"><p class="name">パルス</p><code>.loader--pulse</code></div>
+    </section>
+  </div>
+</main>
+</body>
+</html>

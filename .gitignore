@@ -1,0 +1,6 @@
+originals/
+assets/icons/
+*.zip
+.DS_Store
+._*
+__MACOSX/

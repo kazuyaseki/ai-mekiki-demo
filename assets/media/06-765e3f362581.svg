@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800" role="img" aria-labelledby="title desc">
+  <title id="title">ひだまり珈琲</title>
+  <desc id="desc">朝日と湯気の立つコーヒーカップを組み合わせた、あたたかな喫茶店のロゴ</desc>
+
+  <rect width="800" height="800" fill="#FFF9ED"/>
+
+  <g transform="translate(10 -12)">
+    <g fill="none" stroke="#E79A3D" stroke-width="15" stroke-linecap="round">
+      <path d="M380 87V143"/>
+      <path d="M380 102V143" transform="rotate(-20 380 300)"/>
+      <path d="M380 87V143" transform="rotate(-40 380 300)"/>
+      <path d="M380 102V143" transform="rotate(-60 380 300)"/>
+      <path d="M380 87V143" transform="rotate(-80 380 300)"/>
+      <path d="M380 102V143" transform="rotate(20 380 300)"/>
+      <path d="M380 87V143" transform="rotate(40 380 300)"/>
+      <path d="M380 102V143" transform="rotate(60 380 300)"/>
+      <path d="M380 87V143" transform="rotate(80 380 300)"/>
+    </g>
+
+    <path d="M250 300a130 130 0 0 1 260 0Z" fill="#E79A3D"/>
+
+    <path d="M354 303
+             C336 278 346 256 368 239
+             C385 226 395 215 390 193
+             C418 217 407 239 389 255
+             C372 270 370 284 386 303Z"
+          fill="#FFF9ED"/>
+
+    <g fill="#503426">
+      <path fill-rule="evenodd" d="M509 340
+        C547 321 603 325 620 359
+        C642 404 594 451 517 451
+        L498 421
+        C548 425 596 400 590 374
+        C585 353 549 353 518 370Z"/>
+
+      <path d="M229 318
+        H531
+        Q545 318 544 332
+        C538 397 509 444 454 465
+        Q441 470 425 470
+        H335
+        Q319 470 306 465
+        C251 444 222 397 216 332
+        Q215 318 229 318Z"/>
+
+      <path d="M184 488
+        H580
+        Q592 488 585 498
+        C567 523 488 535 382 535
+        C276 535 197 523 179 498
+        Q172 488 184 488Z"/>
+    </g>
+
+    <g transform="translate(380 393) rotate(34)">
+      <ellipse rx="26" ry="36" fill="#FFF9ED"/>
+      <path d="M2-36
+        C-13-18 14-7 3 10
+        C-3 20-9 27-5 36
+        C-18 20 4 6-3-6
+        C-12-20-9-29 2-36Z"
+        fill="#503426"/>
+    </g>
+  </g>
+
+  <g transform="translate(76 558)" fill="none" stroke="#503426" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke-width="11">
+      <path d="M9 25
+        Q24 25 34 18
+        C20 37 12 59 20 75
+        C27 92 52 93 64 77
+        C76 60 74 34 66 17
+        Q74 41 94 51"/>
+
+      <g transform="translate(109 0)">
+        <path d="M8 30Q32 30 53 24"/>
+        <path d="M37 10Q30 50 12 87"/>
+        <path d="M54 46Q70 40 87 43"/>
+        <path d="M50 67C43 86 65 91 90 85"/>
+        <g stroke="#DE8F34" stroke-width="8.5">
+          <path d="M67 12L74 22"/>
+          <path d="M82 7L89 17"/>
+        </g>
+      </g>
+
+      <g transform="translate(218 0)">
+        <path d="M13 26Q49 28 85 22"/>
+        <path d="M18 47Q49 50 81 43"/>
+        <path d="M54 9
+          C53 31 56 55 56 73
+          C56 93 20 94 19 78
+          C18 61 57 61 88 84"/>
+      </g>
+
+      <g transform="translate(327 0)">
+        <path d="M25 14Q19 36 25 57L35 42"/>
+        <path d="M70 11C76 52 73 76 38 90"/>
+      </g>
+    </g>
+
+    <g transform="translate(430 0)" stroke-width="8.5">
+      <path d="M5 17H30M7 46H29M18 17V77M4 82L31 74"/>
+      <path d="M38 32H61
+        C61 53 60 76 57 84
+        Q55 90 44 87"/>
+      <path d="M47 10C47 44 44 71 31 89"/>
+      <path d="M74 25H96V81H74Z"/>
+    </g>
+
+    <g transform="translate(544 0)" stroke-width="8.5">
+      <path d="M4 17H29M6 46H28M17 17V77M3 82L30 74"/>
+      <path d="M53 10V52Q53 78 39 91"/>
+      <path d="M35 25H53M35 46H53M33 69L52 65"/>
+      <path d="M74 10V91"/>
+      <path d="M74 25H94M74 46H93M74 68H97"/>
+    </g>
+  </g>
+
+  <g fill="none" stroke="#D79549" stroke-width="2.5" stroke-linecap="round">
+    <path d="M125 704H185"/>
+    <path d="M615 704H675"/>
+  </g>
+
+  <g fill="#D79549">
+    <circle cx="198" cy="704" r="3.5"/>
+    <circle cx="602" cy="704" r="3.5"/>
+  </g>
+
+  <text x="403" y="712"
+        text-anchor="middle"
+        font-family="Avenir Next, Avenir, Helvetica Neue, Arial, sans-serif"
+        font-size="22"
+        font-weight="600"
+        letter-spacing="6"
+        fill="#76513B">HIDAMARI COFFEE</text>
+</svg>

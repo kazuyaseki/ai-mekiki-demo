@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440" width="800" height="440" role="img" aria-labelledby="title desc">
+  <title id="title">今週の最高気温</title>
+  <desc id="desc">月曜日8℃、火曜日10℃、水曜日9℃、木曜日12℃、金曜日14℃、土曜日11℃、日曜日7℃の折れ線グラフ</desc>
+  <defs>
+    <linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FF7849" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#FF7849" stop-opacity="0.02"/>
+    </linearGradient>
+    <linearGradient id="lineGradient" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#F5A623"/>
+      <stop offset="60%" stop-color="#FF6040"/>
+      <stop offset="100%" stop-color="#F5A623"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="440" rx="24" fill="#FFFFFF"/>
+
+  <g font-family="'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic', sans-serif">
+    <g transform="translate(52 47)" stroke="#F5A623" stroke-width="2.5" stroke-linecap="round">
+      <circle r="9" fill="#FFB938" stroke="none"/>
+      <path d="M0-14V-19 M0 14V19 M-14 0H-19 M14 0H19 M-10-10L-13.5-13.5 M10-10L13.5-13.5 M-10 10L-13.5 13.5 M10 10L13.5 13.5"/>
+    </g>
+
+    <text x="84" y="56" font-size="26" font-weight="700" fill="#243044">今週の最高気温</text>
+
+    <g stroke="#E5E9EF" stroke-width="1" stroke-dasharray="5 5">
+      <path d="M83 95H760"/>
+      <path d="M83 147H760"/>
+      <path d="M83 199H760"/>
+      <path d="M83 251H760"/>
+      <path d="M83 303H760"/>
+    </g>
+    <path d="M83 355H760" stroke="#CBD2DC" stroke-width="1.5"/>
+
+    <g font-size="14" fill="#8692A3" text-anchor="end" dominant-baseline="middle">
+      <text x="68" y="95">16℃</text>
+      <text x="68" y="147">14℃</text>
+      <text x="68" y="199">12℃</text>
+      <text x="68" y="251">10℃</text>
+      <text x="68" y="303">8℃</text>
+      <text x="68" y="355">6℃</text>
+    </g>
+
+    <path d="M112 303 L214 251 L316 277 L418 199 L520 147 L622 225 L724 329 L724 355 L112 355 Z" fill="url(#areaGradient)"/>
+
+    <path d="M112 303 L214 251 L316 277 L418 199 L520 147 L622 225 L724 329" fill="none" stroke="url(#lineGradient)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <circle cx="520" cy="147" r="15" fill="#FF6040" opacity="0.15"/>
+
+    <g fill="#FFFFFF" stroke-width="3.5">
+      <circle cx="112" cy="303" r="6" stroke="#F5A623"/>
+      <circle cx="214" cy="251" r="6" stroke="#F9902B"/>
+      <circle cx="316" cy="277" r="6" stroke="#FB7E34"/>
+      <circle cx="418" cy="199" r="6" stroke="#FE693D"/>
+      <circle cx="520" cy="147" r="7" stroke="#FF6040" fill="#FF6040"/>
+      <circle cx="622" cy="225" r="6" stroke="#FA892F"/>
+      <circle cx="724" cy="329" r="6" stroke="#F5A623"/>
+    </g>
+
+    <g font-size="19" font-weight="700" text-anchor="middle" fill="#394456" stroke="#FFFFFF" stroke-width="5" paint-order="stroke">
+      <text x="112" y="281">8℃</text>
+      <text x="214" y="229">10℃</text>
+      <text x="316" y="255">9℃</text>
+      <text x="418" y="177">12℃</text>
+      <text x="622" y="203">11℃</text>
+      <text x="724" y="307">7℃</text>
+    </g>
+
+    <rect x="483" y="99" width="74" height="32" rx="16" fill="#FF6040"/>
+    <path d="M513 129L520 137L527 129Z" fill="#FF6040"/>
+    <text x="520" y="122" text-anchor="middle" font-size="19" font-weight="700" fill="#FFFFFF">14℃</text>
+
+    <g font-size="18" font-weight="600" text-anchor="middle" fill="#536174">
+      <text x="112" y="393">月</text>
+      <text x="214" y="393">火</text>
+      <text x="316" y="393">水</text>
+      <text x="418" y="393">木</text>
+      <text x="520" y="393">金</text>
+      <text x="622" y="393" fill="#4485DD">土</text>
+      <text x="724" y="393" fill="#E95454">日</text>
+    </g>
+  </g>
+</svg>

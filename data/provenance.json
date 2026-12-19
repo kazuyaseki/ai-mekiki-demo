@@ -1,0 +1,110 @@
+{
+  "stage": "ready",
+  "finalGameVerified": true,
+  "collected": [
+    {
+      "question": 2,
+      "model": "gpt",
+      "responseKind": "recovery",
+      "images": [
+        "assets/media/brew.webp",
+        "assets/media/edge.svg",
+        "assets/media/morning.webp",
+        "assets/media/pudding.webp",
+        "assets/media/room.webp",
+        "assets/media/sun.svg"
+      ],
+      "html": "assets/media/02-1d99cb03b65a.html",
+      "isExcerpt": true
+    },
+    {
+      "question": 2,
+      "model": "fable",
+      "responseKind": "answer",
+      "html": "assets/media/02-cfb0d33d5489.html"
+    },
+    {
+      "question": 2,
+      "model": "carbon",
+      "responseKind": "answer",
+      "html": "assets/media/02-19785ff9f93f.html"
+    },
+    {
+      "question": 4,
+      "model": "gpt",
+      "responseKind": "answer",
+      "html": "assets/media/04-f47ab37fc546.html",
+      "mp4": "assets/media/04-928407ad263e.mp4"
+    },
+    {
+      "question": 4,
+      "model": "fable",
+      "responseKind": "answer",
+      "html": "assets/media/04-690154c66dd6.html"
+    },
+    {
+      "question": 4,
+      "model": "carbon",
+      "responseKind": "answer",
+      "html": "assets/media/04-94912fe5bc97.html"
+    }
+  ],
+  "assetSHA256": {
+    "assets/fonts/DelaGothicOne-Regular.ttf": "4ff87a0965f1b0505e5a2c58424bc6ad3cff27e56a82f21c2fc9d6b0e3857ee2",
+    "assets/fonts/ZenKakuGothicNew-Black.ttf": "795819a979184981842994d8f4eb9e14ce443d687bd5e731d6ca67ded8f92261",
+    "assets/fonts/ZenKakuGothicNew-Bold.ttf": "0081cedabc4921982fcd061f845a005664ac7fb642af2dd34b4007bc63ccd235",
+    "assets/fonts/ZenKakuGothicNew-Regular.ttf": "b840cd07a67d89cacca44249ae49aa99ee7640eb5ce623be8d8983d6aabac801",
+    "assets/fonts/delagothicone-OFL.txt": "c0014792d4f4abc0508c295b277f2b17ae44465c8dc88d12af9cea48279b5fda",
+    "assets/fonts/zenkakugothicnew-OFL.txt": "0fac78a235c98d640cb06332eb5362c211d86fa03c011df438c35005d22ad2c7",
+    "assets/media/02-19785ff9f93f.html": "19785ff9f93f5a886c4744ddceb95dc2ff77e1ef5a3d6e3f76f2452a5805636f",
+    "assets/media/02-1d99cb03b65a.html": "1d99cb03b65a9f80132166c4706244c21a9f17e85479d39138a99098fd79897f",
+    "assets/media/02-cfb0d33d5489.html": "cfb0d33d54890ac4dcf926020c504112404553c0b43da0a61990810cfc60b4e6",
+    "assets/media/03-69bd5a4e15f1.svg": "69bd5a4e15f1d690df46287a094b75d400a89031a1395afe7ebd5273e219b048",
+    "assets/media/03-77192c118958.mp4": "77192c1189587c243eb11e85b35a44aa178efc7980a862d1af09ec8cd13f4378",
+    "assets/media/03-a92f9d303f12.svg": "a92f9d303f1294b97147b03ee0a293963a655c2b8d9ca2a58eb83d654bebc1a4",
+    "assets/media/03-da45e63d7ebd.svg": "da45e63d7ebdeba3a37a5b073b8f92c21ba1a8f71cad93d7cf188d95ed3d80e4",
+    "assets/media/04-690154c66dd6.html": "690154c66dd6abedf6f8a96fd538ba18b7570cbd4b35d934c00909824646bf09",
+    "assets/media/04-928407ad263e.mp4": "928407ad263e69bb94db36c98c7c133a664daac8ae1489f273d8618cb35831cc",
+    "assets/media/04-94912fe5bc97.html": "94912fe5bc9723db4c7461a82e3c22636021f9cbf30b34d2f2466713b68eca01",
+    "assets/media/04-f47ab37fc546.html": "f47ab37fc546db1ff58a77885afab885dd35b743c20f348b4bc445d736fc27cd",
+    "assets/media/05-4f827481e6f7.html": "4f827481e6f7e4825ce377c0c11b8a01de476d82ed714afd413c5cc626be2122",
+    "assets/media/05-79e05c96e11b.html": "79e05c96e11b22603231f3c3c7fbe9449e21c7c14795a862d01eb185f8c7a85e",
+    "assets/media/05-b630a2b4f286.mp4": "b630a2b4f2863acf16e8adefd08ca0c174be67f61a4864728e7946c6fad78536",
+    "assets/media/05-c612f33763a0.html": "c612f33763a09aa59c56770442230d97b91939b515970309bfc948ad125045b4",
+    "assets/media/06-1dd7ad206165.svg": "1dd7ad20616517cf7344c952d1fa779b809ab7fe7036f068bbe95327af43fe71",
+    "assets/media/06-765e3f362581.svg": "765e3f362581ee7a20a65931b79fa5f5075f25b13a487146420b4a6d35880200",
+    "assets/media/06-b1478b659514.svg": "b1478b6595143804575309170dbe26c695801a13c5a2a153b9174ac14f44c176",
+    "assets/media/08-72a35f9a916b.html": "72a35f9a916b4c85350d6a4b8c74be939e04ea23b98692d1ee84e8a800d7ffba",
+    "assets/media/08-99a3d4afa475.mp4": "99a3d4afa475d9e687ed67ec18fdc51f206019fd9fb77816a3292ef8e203add1",
+    "assets/media/08-a3f21e0d80f2.html": "a3f21e0d80f2495e7a91a1ea86e28d637397e10fed0a9b231e16ae76c1d9728d",
+    "assets/media/08-e53cbaad1dc4.html": "e53cbaad1dc43109ddb08425e400a11b7d287f507f34a0a26c014386b0224cc6",
+    "assets/media/09-b3b611fb68de.svg": "b3b611fb68de4af2e7f6588940a5055f8c1325653d17cd0e397f583cf44299d9",
+    "assets/media/09-b7bf406c324b.svg": "b7bf406c324b2b1510caaa05616d43cc8fa34812e405d541441b47706fba7096",
+    "assets/media/09-d0a7cba4ab86.svg": "d0a7cba4ab86c0d60085f40c7714d8c3241b7672e321a89da8c51e9003d31d7f",
+    "assets/media/brew.webp": "cc8c00aa6e4d609483b18df1e0b425b08805c83740966ffe1f5ce10b80eb5c5d",
+    "assets/media/edge.svg": "2363be0331ff9e63c03209b9dd8f13ad504bdc3a9b5b447cb233cae251d24e69",
+    "assets/media/morning.webp": "b1f890f9c206bf0cbfe76add70b9a1a0b1b79105c30d9b0ba54cf744466762c0",
+    "assets/media/pudding.webp": "ff2fb609c452081f6193b4e38ba7dc76725d14994a83ea1632542dbcc769dc9f",
+    "assets/media/room.webp": "d70b6968f678d5343d46e7082f07785d3bb0676d39795c6efc695e791d9edeb1",
+    "assets/media/sun.svg": "b92ee16b819333dcdcd60c502da936fa9dbe14da3df581a13f6080fcd1ea63df",
+    "assets/vendor/OrbitControls.js": "02bb4ade710f3e607329e37a21f098bc3ac70eb6e33daf8a65e79f4db785e7b2",
+    "assets/vendor/React-LICENSE.txt": "52412d7bc7ce4157ea628bbaacb8829e0a9cb3c58f57f99176126bc8cf2bfc85",
+    "assets/vendor/THREE-LICENSE.txt": "7dddf7c5b8fd10ee654db8857d75d104b5557889aa5a91fc4ca545ea7c07062f",
+    "assets/vendor/Tailwind-LICENSE.txt": "60e0b68c0f35c078eef3a5d29419d0b03ff84ec1df9c3f9d6e39a519a5ae7985",
+    "assets/vendor/three.min.js": "9274bbcec8d96168626c732b5d31c775aa8cfb7eaa0599bec0c175908a2c1ce2"
+  },
+  "finalGame": "新お題版",
+  "verifiedQuestions": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "edition": "viewer"
+}

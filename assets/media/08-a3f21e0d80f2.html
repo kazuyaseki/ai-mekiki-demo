@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>読み込み中</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      background: #fffaef;
+    }
+
+    .loader {
+      --ink: #293957;
+      --sea: #328bea;
+      --sky: #fffaef;
+      text-align: center;
+      color: var(--ink);
+      font: 800 14px/1.4 "Avenir Next", "Trebuchet MS", sans-serif;
+      letter-spacing: .22em;
+    }
+
+    .scene {
+      position: relative;
+      width: 200px;
+      height: 154px;
+      margin: 0 auto 23px;
+      overflow: hidden;
+    }
+
+    .sun {
+      position: absolute;
+      top: 40px;
+      left: 56px;
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      background: linear-gradient(#ffda50, #ffac39);
+      animation: float 2.8s ease-in-out infinite;
+    }
+
+    /* 中心を軸に、向かい合う光線を6組並べる */
+    .rays {
+      position: absolute;
+      inset: 0;
+      animation: spin 24s linear infinite;
+    }
+    .rays i {
+      position: absolute;
+      top: -18px;
+      left: 41px;
+      width: 6px;
+      height: 12px;
+      border-radius: 6px;
+      background: #ffb12c;
+      box-shadow: 0 112px #ffb12c;
+      transform-origin: 3px 62px;
+    }
+    .rays i:nth-child(2) { transform: rotate(30deg) }
+    .rays i:nth-child(3) { transform: rotate(60deg) }
+    .rays i:nth-child(4) { transform: rotate(90deg) }
+    .rays i:nth-child(5) { transform: rotate(120deg) }
+    .rays i:nth-child(6) { transform: rotate(150deg) }
+
+    .eyes, .sun::before, .sun::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+    }
+    .eyes {
+      left: 25px;
+      top: 34px;
+      width: 6px;
+      height: 9px;
+      background: currentColor;
+      box-shadow: 32px 0 currentColor;
+      animation: blink 4.2s infinite;
+    }
+    .sun::before {
+      left: 16px;
+      top: 44px;
+      width: 13px;
+      height: 7px;
+      background: #ff8761;
+      box-shadow: 43px 0 #ff8761;
+    }
+    .sun::after {
+      top: 41px;
+      left: 37px;
+      width: 8px;
+      height: 5px;
+      border: 3px solid;
+      border-top: 0;
+      border-radius: 0 0 10px 10px;
+    }
+
+    /* 波形を1周期ずつ動かし、上下の波を逆向きに流す */
+    .wave {
+      position: absolute;
+      top: 112px;
+      left: 8px;
+      width: 184px;
+      height: 60px;
+      overflow: hidden;
+    }
+    .wave::before, .wave::after {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 240px;
+      background: var(--sea);
+      clip-path: path("M0 6 Q12 -4 24 6 T48 6 T72 6 T96 6 T120 6 T144 6 T168 6 T192 6 T216 6 T240 6 V60 H0 Z");
+      animation: drift 2s linear infinite;
+    }
+    .wave::after {
+      top: 5px;
+      background: var(--sky);
+    }
+    .wave.back {
+      left: 38px;
+      width: 124px;
+      top: 131px;
+      --sea: #83cef3;
+    }
+    .wave.back::before, .wave.back::after {
+      animation-duration: 2.8s;
+      animation-direction: reverse;
+    }
+
+    .spark {
+      position: absolute;
+      top: 68px;
+      left: 13px;
+      width: 16px;
+      height: 20px;
+      background: #ffaf34;
+      clip-path: polygon(50% 0, 65% 36%, 100% 50%, 65% 64%, 50% 100%, 35% 64%, 0 50%, 35% 36%);
+      animation: twinkle 1.9s ease-in-out infinite alternate;
+    }
+    .spark.right {
+      left: 168px;
+      top: 33px;
+      animation-delay: -1.9s;
+    }
+
+    .dots { position: absolute; letter-spacing: .1em }
+    .dots i { display: inline-block; font-style: normal; animation: hop 1.2s infinite }
+    .dots i:nth-child(2) { animation-delay: .15s }
+    .dots i:nth-child(3) { animation-delay: .3s }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(-9px) }
+      50% { transform: translateY(12px) }
+    }
+    @keyframes spin { to { transform: rotate(360deg) } }
+    @keyframes blink {
+      0%, 42%, 46%, 100% { transform: scaleY(1) }
+      44% { transform: scaleY(.15) }
+    }
+    @keyframes drift { to { transform: translateX(-48px) } }
+    @keyframes twinkle {
+      from { transform: scale(.45); opacity: .4 }
+      to { transform: scale(1.1); opacity: 1 }
+    }
+    @keyframes hop {
+      0%, 40%, 100% { transform: translateY(0) }
+      20% { transform: translateY(-4px) }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .loader *, .loader *::before, .loader *::after { animation: none !important }
+    }
+  </style>
+</head>
+<body>
+  <div class="loader" role="status" aria-label="読み込み中">
+    <div class="scene" aria-hidden="true">
+      <div class="sun">
+        <div class="rays"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="eyes"></div>
+      </div>
+      <div class="spark"></div>
+      <div class="spark right"></div>
+      <div class="wave"></div>
+      <div class="wave back"></div>
+    </div>
+    <span aria-hidden="true">LOADING<span class="dots"><i>.</i><i>.</i><i>.</i></span></span>
+  </div>
+</body>
+</html>

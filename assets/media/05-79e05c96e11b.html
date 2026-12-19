@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>星わたり</title>
+<style>
+:root{
+  /* 藍染めの星図。縦長の紙一枚が舞台で、朱色は火の粉だけに使う */
+  --ai:#16233f; --ai-deep:#0e1830; --kinari:#efe6d0; --kinari-dim:rgba(239,230,208,.62);
+  --line:rgba(239,230,208,.2); --shu:#ec5a3c;
+  --display:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --body:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--ai-deep);color:var(--kinari);font-family:var(--body);font-size:15px;line-height:1.75;
+  display:flex;justify-content:center;overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--shu);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>
+@font-face{font-family:"Zen Kaku Gothic New";font-weight:400;font-display:swap;src:url("../fonts/ZenKakuGothicNew-Regular.ttf")}
+@font-face{font-family:"Zen Kaku Gothic New";font-weight:700;font-display:swap;src:url("../fonts/ZenKakuGothicNew-Bold.ttf")}
+@font-face{font-family:"Zen Kaku Gothic New";font-weight:900;font-display:swap;src:url("../fonts/ZenKakuGothicNew-Black.ttf")}
+</style>
+</head>
+<body>
+
+<style>
+.stage{position:relative;height:100%;width:min(100%,520px);background:var(--ai);
+  border-inline:1px solid var(--line);container-type:inline-size;overflow:hidden;
+  touch-action:none;user-select:none;-webkit-user-select:none;outline:none}
+#sky{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;inset:0 0 auto 0;display:flex;justify-content:space-between;align-items:flex-start;
+  padding:14px 16px;pointer-events:none;font-variant-numeric:tabular-nums}
+.hud .now{font-family:var(--display);font-weight:800;font-size:17px;line-height:1.2}
+.hud .now b{font-size:38px;font-weight:800;margin-inline:.12em}
+.hud .best{font-size:12px;color:var(--kinari-dim);text-align:right;line-height:1.5}
+.hud [data-play]{transition:opacity .4s}
+.stage[data-mode="title"] .hud [data-play]{opacity:0}
+#mute{pointer-events:auto;display:block;margin-top:6px;padding:3px 10px;font-size:12px;
+  background:transparent;border:1px solid var(--line);border-radius:999px;color:var(--kinari-dim)}
+#mute:hover{border-color:var(--kinari-dim);color:var(--kinari)}
+.hint{position:absolute;left:16px;right:16px;bottom:22px;margin:0;font-size:13px;color:var(--kinari-dim);
+  pointer-events:none;opacity:0;transition:opacity .5s}
+.stage[data-mode="play"] .hint.on{opacity:1}
+</style>
+<main class="stage" id="stage" data-mode="title" tabindex="-1" aria-label="星わたりのゲーム画面">
+  <canvas id="sky"></canvas>
+  <div class="hud">
+    <div>
+      <div class="now" data-play>第<b id="score">0</b>星</div>
+      <button id="mute" type="button" aria-pressed="false">音 あり</button>
+    </div>
+    <div class="best" data-play>最高記録<br>第 <span id="best">0</span> 星</div>
+  </div>
+  <p class="hint on" id="hint">タップかスペースキーで手を放します。</p>
+
+  <style>
+  .sheet{position:absolute;inset:0;display:flex;flex-direction:column;padding:20px 20px 24px}
+  .sheet[hidden]{display:none}
+  .title{justify-content:space-between;
+    background:linear-gradient(to top,rgba(14,24,48,.94) 0%,rgba(14,24,48,.86) 26%,rgba(14,24,48,0) 46%)}
+  .title header{align-self:flex-end;display:flex;flex-direction:row-reverse;gap:10px;align-items:flex-start}
+  .title h1{writing-mode:vertical-rl;margin:0;font-family:var(--display);font-weight:800;
+    font-size:clamp(46px,17cqw,84px);line-height:1;letter-spacing:.06em}
+  .title .kind{writing-mode:vertical-rl;margin:6px 0 0;font-size:12px;letter-spacing:.3em;color:var(--kinari-dim)}
+  .title .how{max-width:30em}
+  .title .how p{margin:0 0 16px}
+  .go{padding:12px 22px;background:var(--kinari);color:var(--ai-deep);border:0;border-radius:4px;
+    font-weight:700;font-size:15px;letter-spacing:.04em}
+  .go:hover{background:#fff8e6}
+  .go kbd{font:inherit;font-weight:400;opacity:.62;margin-left:.7em;font-size:12px}
+  </style>
+  <section class="sheet title" id="title">
+    <header>
+      <h1>星わたり</h1>
+      <p class="kind">ワンボタン星図ゲーム</p>
+    </header>
+    <div class="how">
+      <p>火の粉が星のまわりを回っています。手を放すとまっすぐ飛び、次の星の輪に入ればつかまります。届く前に燃え尽きたら、観測はそこまでです。壁には当たっても跳ね返ります。</p>
+      <button class="go" id="start" type="button">観測をはじめる<kbd>スペース</kbd></button>
+    </div>
+  </section>
+
+  <style>
+  .over{justify-content:center;background:rgba(14,24,48,.86)}
+  .over .label{margin:0;font-size:12px;letter-spacing:.3em;color:var(--kinari-dim)}
+  .over h2{margin:4px 0 12px;font-family:var(--display);font-weight:800;
+    font-size:clamp(28px,10cqw,46px);line-height:1.25;text-wrap:balance}
+  #mini{display:block;width:100%;height:132px;border-block:1px solid var(--line)}
+  .stats{display:flex;gap:28px;margin:14px 0 6px;font-variant-numeric:tabular-nums}
+  .stats dt{font-size:12px;color:var(--kinari-dim)}
+  .stats dd{margin:0;font-family:var(--display);font-weight:800;font-size:22px;line-height:1.3}
+  #newbest{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;background:var(--shu);
+    color:var(--ai-deep);font-family:var(--body);font-size:11px;font-weight:700;vertical-align:middle}
+  #newbest[hidden]{display:none}
+  #comment{margin:0 0 18px;max-width:30em;color:var(--kinari-dim)}
+  .over .go{align-self:flex-start}
+  </style>
+  <section class="sheet over" id="over" hidden>
+    <p class="label">観測記録</p>
+    <h2 id="cname">名前のない火の粉</h2>
+    <canvas id="mini" aria-hidden="true"></canvas>
+    <dl class="stats">
+      <div><dt>到達</dt><dd><span id="oscore">第 0 星</span><span id="newbest" hidden>記録更新</span></dd></div>
+      <div><dt>最高記録</dt><dd id="obest">第 0 星</dd></div>
+    </dl>
+    <p id="comment"></p>
+    <button class="go" id="retry" type="button">もう一度わたる<kbd>スペース</kbd></button>
+  </section>
+</main>
+
+<script>
+(() => {
+'use strict';
+
+// ---- 定数 ----
+const W = 360;                 // 論理座標の横幅。縦は画面に合わせて伸びる
+const FLY_SPEED = 340;         // 飛んでいるときの速さ
+const FUEL_SEC = 1.75;         // 燃え尽きるまでの秒数
+const GREEK = 'αβγδεζηθικλμνξοπρστυφχψω';
+const NOUNS = ['二度寝','積ん読','あとでやる','三日坊主','見切り発車','寝ぐせ','冷めたコーヒー','片方だけの靴下',
+  '充電切れ','うろ覚え','やりかけ','半開きのドア','ほどけた靴ひも','伸びたラーメン','閉じ忘れたタブ','猫の背伸び'];
+const kin = a => `rgba(239,230,208,${a})`;
+const shu = a => `rgba(236,90,60,${a})`;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const $ = id => document.getElementById(id);
+
+const stage = $('stage'), cv = $('sky'), ctx = cv.getContext('2d');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---- 状態 ----
+let H = 640, scale = 1, dpr = 1;
+let mode = 'title';            // title | play | over
+let stars = [], links = [], seenList = [], parts = [], floats = [];
+let p = null, camY = 0, frac = 0.46, lastFocus = 0;
+let score = 0, best = 0, t = 0, shake = 0, overAt = 0, released = false, wasBest = false;
+const dust = Array.from({length: 120}, () => ({x: rnd(0, W), y: rnd(0, 1400), r: rnd(.4, 1.1), a: rnd(.12, .4)}));
+
+try { best = parseInt(localStorage.getItem('hoshiwatari.best') || '0', 10) || 0; } catch (e) {}
+
+// ---- 音 ----
+let ac = null, muted = false;
+function ensureAudio() {
+  if (muted) return;
+  try {
+    if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume().catch(() => {});
+  } catch (e) { ac = null; }
+}
+function tone(f0, f1, dur, type, vol) {
+  if (muted || !ac) return;
+  try {
+    const o = ac.createOscillator(), g = ac.createGain(), n = ac.currentTime;
+    o.type = type; o.frequency.setValueAtTime(f0, n);
+    if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, n + dur);
+    g.gain.setValueAtTime(vol, n); g.gain.exponentialRampToValueAtTime(0.0001, n + dur);
+    o.connect(g).connect(ac.destination); o.start(n); o.stop(n + dur + 0.02);
+  } catch (e) {}
+}
+const SCALE = [0, 2, 5, 7, 9];
+function noteFor(i) { return 293.66 * Math.pow(2, (SCALE[i % 5] + 12 * (Math.floor(i / 5) % 2)) / 12); }
+
+// ---- 星をつくる ----
+function makeStar(i) {
+  const prev = stars[i - 1];
+  if (!prev) return {i, bx: W / 2, x: W / 2, y: 0, r: 46, amp: 0, sp: 0, ph: 0, mag: 3.2, seen: false, label: ''};
+  const r = Math.max(25, 45 - i * 0.55) + rnd(-2, 3);
+  const gap = rnd(150, 195) + Math.min(i * 1.2, 36);
+  const moving = i > 7 && Math.random() < Math.min(0.55, 0.25 + i * 0.01);
+  const amp = moving ? rnd(18, 46) : 0;
+  const m = r + amp + 14;
+  let x, tries = 0;
+  do { x = rnd(m, W - m); tries++; }
+  while (tries < 24 && (Math.abs(x - prev.bx) < 46 || Math.abs(x - prev.bx) > 210));
+  return {i, bx: x, x, y: prev.y - gap, r, amp, sp: rnd(.7, 1.3) * (Math.random() < .5 ? -1 : 1),
+    ph: rnd(0, 6.28), mag: rnd(2, 3.6), seen: false, label: ''};
+}
+function fill() { while (stars[stars.length - 1].y > camY - 320) stars.push(makeStar(stars.length)); }
+function markSeen(s) {
+  s.seen = true;
+  s.label = seenList.length < GREEK.length ? GREEK[seenList.length] : String(seenList.length + 1);
+  seenList.push(s);
+}
+
+function reset() {
+  stars = []; stars.push(makeStar(0));
+  links = []; seenList = []; parts = []; floats = [];
+  markSeen(stars[0]);
+  score = 0; released = false;
+  const s = stars[0];
+  p = {state: 'orbit', star: s, from: s, ang: -Math.PI / 2, dir: 1, rad: s.r, x: s.x, y: s.y - s.r,
+    vx: 0, vy: 0, fuel: 1, ignore: null, trail: [], dead: false};
+  lastFocus = 0; camY = -H * frac; fill();
+  $('score').textContent = '0';
+  $('best').textContent = best;
+}
+
+// ---- 操作 ----
+function start() {
+  if (mode === 'play') return;
+  if (mode === 'over') {
+    if (performance.now() - overAt < 900) return;
+    frac = 0.64; reset();
+  }
+  mode = 'play'; stage.dataset.mode = 'play';
+  $('title').hidden = true; $('over').hidden = true;
+  $('hint').classList.add('on');
+  stage.focus({preventScroll: true});
+}
+function release() {
+  const s = p.star;
+  p.state = 'fly'; p.from = s; p.ignore = s; p.fuel = 1;
+  p.vx = -Math.sin(p.ang) * p.dir * FLY_SPEED;
+  p.vy = Math.cos(p.ang) * p.dir * FLY_SPEED;
+  if (!released) { released = true; $('hint').classList.remove('on'); }
+  tone(520, 760, 0.07, 'triangle', 0.05);
+}
+function act() {
+  ensureAudio();
+  if (mode === 'play') { if (p.state === 'orbit') release(); }
+  else start();
+}
+stage.addEventListener('pointerdown', e => {
+  if (e.target.closest('button')) return;
+  e.preventDefault(); act();
+});
+addEventListener('keydown', e => {
+  if (e.code !== 'Space' && e.code !== 'Enter' && e.code !== 'ArrowUp') return;
+  if (e.target.closest && e.target.closest('button')) return;   // ボタン上はクリックに任せる
+  e.preventDefault(); if (!e.repeat) act();
+});
+$('start').addEventListener('click', () => { ensureAudio(); start(); });
+$('retry').addEventListener('click', () => { ensureAudio(); start(); });
+$('mute').addEventListener('click', e => {
+  muted = !muted;
+  e.currentTarget.textContent = muted ? '音 なし' : '音 あり';
+  e.currentTarget.setAttribute('aria-pressed', String(muted));
+  if (!muted) { ensureAudio(); tone(440, 440, 0.12, 'sine', 0.07); }
+});
+
+// ---- 進行 ----
+function burst(x, y, n, col, sp) {
+  if (reduce) n = Math.ceil(n / 3);
+  for (let i = 0; i < n; i++) {
+    const a = rnd(0, 6.28), v = rnd(sp * .3, sp);
+    parts.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rnd(.35, .8), max: .8, col});
+  }
+}
+function capture(s, d) {
+  const dx = p.x - s.x, dy = p.y - s.y;
+  p.state = 'orbit'; p.star = s; p.ang = Math.atan2(dy, dx); p.rad = d;
+  p.dir = (dx * p.vy - dy * p.vx) >= 0 ? 1 : -1;
+  if (s !== p.from) links.push([p.from, s]);
+  if (!s.seen) markSeen(s);
+  if (s.i > score) {
+    const jump = s.i - score;
+    score = s.i; $('score').textContent = score;
+    if (jump >= 2) floats.push({x: s.x, y: s.y - s.r - 12, text: `${jump - 1}つ飛ばし`, life: 1.3});
+    if (score > best) $('best').textContent = score;
+  }
+  burst(p.x, p.y, 10, kin, 90);
+  tone(noteFor(s.i), noteFor(s.i), 0.32, 'sine', 0.09);
+}
+function die() {
+  mode = 'over'; overAt = performance.now(); p.dead = true;
+  lastFocus = Math.min(p.y, p.from.y);
+  burst(p.x, p.y, 22, shu, 150);
+  if (!reduce) shake = 0.3;
+  tone(240, 70, 0.45, 'sine', 0.1);
+  wasBest = score > best;
+  if (wasBest) { best = score; try { localStorage.setItem('hoshiwatari.best', String(best)); } catch (e) {} }
+  setTimeout(showOver, 700);
+}
+function showOver() {
+  if (mode !== 'over') return;
+  const n = score;
+  let name, comment;
+  if (n === 0) {
+    name = '名前のない火の粉';
+    comment = '次の星に届きませんでした。星座には、星が2つ要ります。';
+  } else {
+    const noun = NOUNS[Math.floor(Math.random() * NOUNS.length)];
+    const pre = n < 5 ? 'こ' : n < 20 ? '' : n < 40 ? 'おお' : 'はるかな';
+    name = pre + noun + '座';
+    comment = n < 5 ? '小さな星座です。図鑑の隅になら載ります。'
+      : n < 15 ? '肉眼でも見つけられそうな、ほどよい星座です。'
+      : n < 30 ? '立派な星座です。神話をひとつ付けても怒られません。'
+      : '空の一角を占める大星座です。天文台には連絡しておきます。';
+  }
+  $('cname').textContent = name;
+  $('comment').textContent = comment;
+  $('oscore').textContent = `第 ${n} 星`;
+  $('obest').textContent = `第 ${best} 星`;
+  $('newbest').hidden = !wasBest;
+  $('over').hidden = false; stage.dataset.mode = 'over';
+  drawMini();
+  $('retry').focus({preventScroll: true});
+}
+
+function update(dt) {
+  t += dt;
+  for (const s of stars) if (s.amp) s.x = s.bx + Math.sin(t * s.sp + s.ph) * s.amp;
+
+  if (!p.dead) {
+    if (p.state === 'orbit') {
+      const s = p.star, v = 160 + Math.min(s.i * 2.4, 85);
+      p.rad += (s.r - p.rad) * (1 - Math.exp(-dt * 10));
+      p.ang += p.dir * v / p.rad * dt;
+      p.x = s.x + Math.cos(p.ang) * p.rad; p.y = s.y + Math.sin(p.ang) * p.rad;
+    } else {
+      p.x += p.vx * dt; p.y += p.vy * dt; p.fuel -= dt / FUEL_SEC;
+      if (p.x < 4 && p.vx < 0) { p.x = 4; p.vx = -p.vx; burst(p.x, p.y, 5, kin, 60); tone(180, 180, 0.05, 'triangle', 0.04); }
+      if (p.x > W - 4 && p.vx > 0) { p.x = W - 4; p.vx = -p.vx; burst(p.x, p.y, 5, kin, 60); tone(180, 180, 0.05, 'triangle', 0.04); }
+      for (const s of stars) {
+        if (Math.abs(s.y - p.y) > 80) continue;
+        const d = Math.hypot(p.x - s.x, p.y - s.y);
+        if (s === p.ignore) { if (d > s.r + 6) p.ignore = null; continue; }
+        if (d <= s.r) { capture(s, d); break; }
+      }
+      if (p.state === 'fly' && (p.fuel <= 0 || p.y > camY + H + 30)) die();
+    }
+    p.trail.push({x: p.x, y: p.y});
+    const keep = p.state === 'orbit' ? 14 : 24;
+    while (p.trail.length > keep) p.trail.shift();
+  }
+
+  const k = 1 - Math.exp(-dt * 4.5);
+  frac += ((mode === 'title' ? 0.46 : 0.64) - frac) * k;
+  const fy = p.dead ? lastFocus : p.state === 'orbit' ? p.star.y : Math.min(p.y, p.from.y);
+  camY += (fy - H * frac - camY) * k;
+  fill();
+
+  for (const q of parts) { q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 0.96; q.vy *= 0.96; q.life -= dt; }
+  parts = parts.filter(q => q.life > 0);
+  for (const f of floats) { f.y -= 22 * dt; f.life -= dt; }
+  floats = floats.filter(f => f.life > 0);
+  if (shake > 0) shake = Math.max(0, shake - dt);
+}
+
+// ---- 描画 ----
+function sparkle(g, x, y, m, a) {
+  g.strokeStyle = kin(a * .7); g.lineWidth = .8;
+  g.beginPath(); g.moveTo(x - m * 2.6, y); g.lineTo(x + m * 2.6, y); g.moveTo(x, y - m * 2.6); g.lineTo(x, y + m * 2.6); g.stroke();
+  g.fillStyle = kin(a); g.beginPath(); g.arc(x, y, m, 0, 6.2832); g.fill();
+}
+function draw() {
+  const g = ctx;
+  g.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
+  g.fillStyle = '#16233f'; g.fillRect(0, 0, W, H);
+  g.save();
+  if (shake > 0) g.translate(rnd(-1, 1) * shake * 14, rnd(-1, 1) * shake * 14);
+
+  // 遠くの星くず（ゆっくり流れる）
+  for (const d of dust) {
+    const y = (((d.y - camY * 0.3) % 1400) + 1400) % 1400;
+    if (y > H) continue;
+    g.fillStyle = kin(d.a); g.fillRect(d.x, y, d.r, d.r);
+  }
+  // 星図の目盛り。100 の高さごとに 5°
+  g.font = 'italic 10px Georgia, "Times New Roman", serif'; g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+  g.lineWidth = 1;
+  for (const x of [90, 180, 270]) { g.strokeStyle = kin(.045); g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+  for (let j = Math.floor(camY / 100); j <= Math.ceil((camY + H) / 100); j++) {
+    const y = j * 100 - camY, deg = -j * 5;
+    g.strokeStyle = kin(.07); g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke();
+    g.fillStyle = kin(.3); g.fillText((deg >= 0 ? '+' : '−') + Math.abs(deg) + '°', 6, y - 4);
+  }
+
+  g.translate(0, -camY);
+
+  // 星座の線
+  g.strokeStyle = kin(.5); g.lineWidth = 1;
+  g.beginPath();
+  for (const [a, b] of links) { g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); }
+  g.stroke();
+
+  // 星と輪
+  for (const s of stars) {
+    if (s.y < camY - 90 || s.y > camY + H + 90) continue;
+    if (s.amp) { g.strokeStyle = kin(.14); g.lineWidth = 1; g.beginPath(); g.moveTo(s.bx - s.amp, s.y); g.lineTo(s.bx + s.amp, s.y); g.stroke(); }
+    const here = !p.dead && p.state === 'orbit' && p.star === s;
+    g.lineWidth = here ? 1.4 : 1;
+    if (s.seen) { g.setLineDash([]); g.strokeStyle = kin(here ? .7 : .3); }
+    else { g.setLineDash([3, 5]); g.lineDashOffset = -t * 10; g.strokeStyle = kin(.62); }
+    g.beginPath(); g.arc(s.x, s.y, s.r, 0, 6.2832); g.stroke();
+    g.setLineDash([]);
+    sparkle(g, s.x, s.y, s.mag, s.seen ? 1 : .8);
+    if (s.label) {
+      g.font = 'italic 13px Georgia, "Times New Roman", serif';
+      g.fillStyle = kin(.8); g.fillText(s.label, s.x + 8, s.y - 7);
+    }
+  }
+
+  // 火の粉
+  if (!p.dead) {
+    if (p.state === 'orbit') {       // 手を放したときの向き
+      const len = p.star.i < 5 ? 120 : 48;
+      const tx = -Math.sin(p.ang) * p.dir, ty = Math.cos(p.ang) * p.dir;
+      g.strokeStyle = kin(.5); g.lineWidth = 1.6; g.lineCap = 'round'; g.setLineDash([0.1, 7]);
+      g.beginPath(); g.moveTo(p.x + tx * 9, p.y + ty * 9); g.lineTo(p.x + tx * len, p.y + ty * len); g.stroke();
+      g.setLineDash([]); g.lineCap = 'butt';
+    }
+    const n = p.trail.length;
+    g.lineCap = 'round';
+    for (let i = 1; i < n; i++) {
+      const a = p.trail[i - 1], b = p.trail[i], f = i / n;
+      g.strokeStyle = shu(f * .75); g.lineWidth = .6 + f * 3.4;
+      g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
+    }
+    g.lineCap = 'butt';
+    const fly = p.state === 'fly', hr = fly ? 2.4 + 2.2 * Math.max(0, p.fuel) : 4.4;
+    g.shadowColor = '#ec5a3c'; g.shadowBlur = 14;
+    g.fillStyle = '#ec5a3c'; g.beginPath(); g.arc(p.x, p.y, hr, 0, 6.2832); g.fill();
+    g.shadowBlur = 0;
+    g.fillStyle = '#ffd9a8'; g.beginPath(); g.arc(p.x, p.y, hr * .45, 0, 6.2832); g.fill();
+    if (fly) {                        // 残りの燃料
+      g.strokeStyle = shu(.85); g.lineWidth = 1.4;
+      g.beginPath(); g.arc(p.x, p.y, 10, -Math.PI / 2, -Math.PI / 2 + 6.2832 * Math.max(0, p.fuel)); g.stroke();
+    }
+  }
+
+  for (const q of parts) { g.fillStyle = q.col(Math.min(1, q.life / q.max)); g.fillRect(q.x - 1, q.y - 1, 2, 2); }
+  g.font = '700 12px "Zen Kaku Gothic New", sans-serif'; g.textAlign = 'center';
+  for (const f of floats) { g.fillStyle = kin(Math.min(1, f.life)); g.fillText(f.text, Math.max(40, Math.min(W - 40, f.x)), f.y); }
+  g.textAlign = 'left';
+  g.restore();
+}
+
+// 終了画面の星座図。高さ方向を横に寝かせて描く
+function drawMini() {
+  const c = $('mini'), w = c.clientWidth, h = c.clientHeight;
+  if (!w || !h) return;
+  c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const ys = seenList.map(s => -s.y), xs = seenList.map(s => s.bx);
+  const y0 = Math.min(...ys), y1 = Math.max(...ys), x0 = Math.min(...xs), x1 = Math.max(...xs);
+  const pad = 24;
+  const kx = Math.min(1, (w - pad * 2) / Math.max(1, y1 - y0));
+  const ky = Math.min(1, (h - pad * 2) / Math.max(1, x1 - x0));
+  const ox = (w - (y1 - y0) * kx) / 2, oy = (h - (x1 - x0) * ky) / 2;
+  const P = s => [ox + (-s.y - y0) * kx, oy + (s.bx - x0) * ky];
+  g.strokeStyle = kin(.55); g.lineWidth = 1; g.beginPath();
+  for (const [a, b] of links) { const A = P(a), B = P(b); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); }
+  g.stroke();
+  const few = seenList.length <= 12;
+  g.font = 'italic 12px Georgia, "Times New Roman", serif';
+  seenList.forEach((s, i) => {
+    const [x, y] = P(s);
+    sparkle(g, x, y, few ? 2.2 : 1.6, 1);
+    if (few || i === 0 || i === seenList.length - 1) { g.fillStyle = kin(.8); g.fillText(s.label, x + 6, y - 6); }
+  });
+}
+
+// ---- 画面サイズ ----
+function resize() {
+  const bw = document.body.clientWidth, bh = Math.max(320, document.body.clientHeight);
+  const w = Math.max(240, Math.min(bw, 520, bh * 0.64));
+  stage.style.width = w + 'px';
+  dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  cv.width = Math.round(w * dpr); cv.height = Math.round(bh * dpr);
+  const oldH = H;
+  scale = w / W; H = bh / scale;
+  camY += (oldH - H) * frac;
+  if (mode === 'over' && !$('over').hidden) drawMini();
+}
+addEventListener('resize', resize);
+if (window.ResizeObserver) new ResizeObserver(resize).observe(document.body);
+
+// ---- 起動 ----
+let last = 0;
+function loop(now) {
+  const dt = Math.min(0.033, (now - last) / 1000 || 0); last = now;
+  const steps = 2;
+  for (let i = 0; i < steps; i++) update(dt / steps);
+  draw();
+  requestAnimationFrame(loop);
+}
+function boot(d) {
+  if (d && d.best > best) best = d.best;
+  resize(); reset(); draw();
+  requestAnimationFrame(now => { last = now; requestAnimationFrame(loop); });
+}
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => ({best}));
+if (hot && hot.ready) hot.ready(boot); else boot((hot && hot.data) || {});
+})();
+</script>
+</body>
+</html>
